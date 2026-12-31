@@ -295,6 +295,7 @@ const sCatch=()=>{note(784,0,0.14,'triangle',0.22);note(1047,0.09,0.22,'triangle
 const sOups=()=>{note(330,0,0.22,'sawtooth',0.12,200);note(220,0.18,0.3,'sawtooth',0.12,140)};
 const sNon=()=>note(240,0,0.16,'triangle',0.14,190);
 const sBlub=()=>{note(300,0,0.12,'sine',0.2,620);note(420,0.1,0.14,'sine',0.2,820)};
+const sGloup=()=>note(520,0,0.2,'sine',0.2,150);
 const sBoing=()=>note(160,0,0.35,'sine',0.25,700);
 const sChime=()=>[659,880,1175].forEach((f,i)=>note(f,i*0.16,0.5,'sine',0.14));
 const sParty=()=>[523,659,784,1047,1319].forEach((f,i)=>note(f,i*0.1,0.25,'triangle',0.22));
@@ -496,6 +497,12 @@ function update(dt,now){
   for(const it of items.slice()){
     it.ph+=dt*2;it.age+=dt;it.wob=Math.max(0,it.wob-dt);
     if(it.age>it.life){items.splice(items.indexOf(it),1);continue}
+    if(it.eaten){                                   /* aspiré par un poisson : on peut encore le sauver en l'attrapant */
+      it.eaten.t+=dt/0.6;it.x+=(it.eaten.x-it.x)*Math.min(1,dt*6);it.y+=(it.eaten.y-it.y)*Math.min(1,dt*6);
+      if(it.eaten.t>=1){items.splice(items.indexOf(it),1);sGloup();spawnWait=0.6;
+        for(let i=0;i<8;i++){const a=-3.14*i/7;parts.push({x:it.eaten.x,y:it.eaten.y,vx:Math.cos(a)*90,vy:Math.sin(a)*200,life:.6,age:0,c:'#bfeaff',r:5,g:600})}
+        continue}
+    }else
     if(it.type==='mouche'||it.type==='libellule'){
       const sp=it.type==='mouche'?flySpeed():55*diff()*(0.4+Math.abs(Math.sin(it.ph*0.5)));it.dir+=Math.sin(it.ph*0.8)*dt*1.2;
       let dx=Math.cos(it.dir),dy=Math.sin(it.dir);
@@ -538,6 +545,14 @@ function update(dt,now){
   ambiance(dt);
   weather.k+=((weather.st==='clear'?0:1)-weather.k)*Math.min(1,dt*2);
   traps=traps.filter(tr=>(tr.age+=dt)<tr.life);
+  /* Un poisson qu'on n'a pas attrapé à temps mange un objet avant de replonger : d'abord les libellules et les mouches. */
+  if(mode&&!fini)for(const fi of fishes)if(!fi.hit&&!fi.ate&&fi.life-fi.age<1){
+    fi.ate=true;
+    const libres=items.filter(o=>!o.rare&&!o.eaten),d=o=>Math.hypot(o.x-fi.x,o.y-fi.y);
+    const insectes=libres.filter(o=>o.type==='libellule'||o.type==='mouche').sort((a,b)=>d(a)-d(b));
+    const proie=insectes[0]||libres.filter(o=>d(o)<R*5).sort((a,b)=>d(a)-d(b))[0];
+    if(proie)proie.eaten={x:fi.x,y:fi.y-R*0.3,t:0};
+  }
   fishes=fishes.filter(fi=>(fi.age+=dt)<fi.life);
   if(friend){friend.x+=friend.vx*dt;friend.boing=Math.max(0,friend.boing-dt);if(friend.x<-R*2||friend.x>W+R*2)friend=null}
   effets(dt);
@@ -638,7 +653,7 @@ function drawShape(type,r,ph,flap,now){
   }
 }
 function drawItem(it,now){
-  const s=Math.max(0,Math.min(1,(now-it.born)/250,(it.life-it.age)/0.4)),bob=Math.sin(it.ph)*6,flap=Math.abs(Math.sin(now*0.012+it.ph));
+  const s=Math.max(0,Math.min(1,(now-it.born)/250,(it.life-it.age)/0.4))*(it.eaten?1-it.eaten.t*0.75:1),bob=Math.sin(it.ph)*6,flap=Math.abs(Math.sin(now*0.012+it.ph));
   ell(it.x,it.y+IR*1.15,IR*0.7*s,IR*0.22*s,'rgba(23,64,90,.16)');
   if(it.filante){const d=it.vx>0?-1:1;const g=ctx.createLinearGradient(it.x,0,it.x+d*IR*5,0);
     g.addColorStop(0,'rgba(255,240,150,.8)');g.addColorStop(1,'rgba(255,240,150,0)');

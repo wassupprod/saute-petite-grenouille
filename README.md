@@ -27,7 +27,7 @@ Ouvrir `index.html` dans un navigateur. Le jeu tient dans ce seul fichier, sans 
 - L'étoile dorée vaut 3 points, la couronne rend la grenouille géante.
 - Atterrir sur le canard ou la tortue fait rebondir la grenouille.
 - Un cadeau apparaît de temps en temps et déguise la grenouille (pirate, magicien, princesse, super-héros, fée, chevalier, astronaute, cuisinier, lapin) ; un pot de peinture change sa couleur.
-- Des libellules volent sur l'étang et des poissons sortent la tête de l'eau : sauter dessus donne un point.
+- Des libellules volent sur l'étang et des poissons sortent la tête de l'eau : sauter dessus donne un point. Un poisson pas attrapé à temps mange un objet avant de replonger, en priorité une libellule ou une mouche.
 - En mode Défi, les objets non attrapés finissent par disparaître.
 - Ambiance sonore de mare, et bouton plein écran dans le menu.
 - Plus le score monte, plus tout va vite, avec un cran net à 100 points (sauf en mode Tranquille).
