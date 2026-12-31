@@ -346,7 +346,7 @@ function resize(){
   for(let i=0;i<n;i++){
     const gx=(i%3+0.5)/3,gy=(Math.floor(i/3)+0.5)/Math.ceil(n/3);
     pads.push({x:clamp(gx*W+rnd(-W*0.1,W*0.1),50,W-50),y:clamp(90+gy*(H-120)+rnd(-40,40),110,H-50),
-      r:R*rnd(0.95,1.35),a:rnd(0,6.28),fleur:i%2===0});
+      r:R*rnd(0.95,1.35),a:rnd(0,6.28),fleur:i%2===0,vx:rnd(-7,7),vy:rnd(-5,5),va:rnd(0.04,0.12)*(i%2?1:-1)});
   }
   items.forEach(it=>{it.x=clamp(it.x,IR+10,W-IR-10);it.y=clamp(it.y,IR+84,H-IR-16)});
 }
@@ -540,6 +540,15 @@ function update(dt,now){
       else{weather.st='clear';weather.t=rnd(35,55);$('double').hidden=true}
     }
     if(weather.st==='rain'&&Math.random()<dt*12)rings.push({x:rnd(0,W),y:rnd(80,H),age:0,m:0.3});
+  }
+  /* Les nénuphars dérivent et tournent lentement, et s'écartent doucement les uns des autres. */
+  for(const p of pads){
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.va*dt;
+    if(p.x<50||p.x>W-50){p.vx*=-1;p.x=clamp(p.x,50,W-50)}
+    if(p.y<110||p.y>H-50){p.vy*=-1;p.y=clamp(p.y,110,H-50)}
+    for(const q of pads)if(q!==p){const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||1,min=p.r+q.r+6;
+      if(d<min){const k=(min-d)/d*dt*1.5;p.x+=dx*k;p.y+=dy*k;p.vx+=dx/d*dt*3;p.vy+=dy/d*dt*3}}
+    const v=Math.hypot(p.vx,p.vy);if(v>9){p.vx*=9/v;p.vy*=9/v}
   }
   annonce=Math.max(0,annonce-dt);
   ambiance(dt);
