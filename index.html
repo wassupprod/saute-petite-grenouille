@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Saute, petite grenouille</title>
-<meta name="claude:search" content="Jeu tactile pour jeunes enfants. On touche l'écran et une petite grenouille saute sur l'étang pour attraper étoiles, fraises, papillons, mouches et lucioles. Quatre modes : tranquille, défi avec grenouilles rouges à éviter, couleurs où il faut attraper le bon objet, et à deux joueurs. Le décor passe du matin à la nuit, avec pluie, arc-en-ciel, objets rares, déguisements à gagner et record gardé sur l'appareil.">
+<meta name="claude:search" content="Jeu tactile pour jeunes enfants. On touche l'écran et une petite grenouille saute sur l'étang pour attraper étoiles, fraises, papillons, mouches et lucioles. Quatre modes : tranquille, défi avec grenouilles rouges à éviter, couleurs où il faut attraper le bon objet, et à deux joueurs. Le décor passe du matin à la nuit, avec pluie, arc-en-ciel, objets rares, déguisements à gagner et record gardé sur l'appareil. Ambiance sonore de mare avec coassements, clapotis, grillons et oiseaux, et bouton plein écran.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
 <style>
 :root{
@@ -14,10 +16,11 @@
   --soleil:#ffd23f; --encre:#17405a; --blanc:#fffdf5; --ombre:rgba(23,64,90,.25);
   --titre:"Baloo 2","Trebuchet MS","Arial Rounded MT Bold",sans-serif;
 }
+html{touch-action:none}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--eau-bas);color:var(--encre);font-family:var(--titre)}
 body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 [hidden]{display:none!important}
-button{font-family:inherit;color:inherit}
+button{font-family:inherit;color:inherit;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--soleil);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -74,6 +77,9 @@ button:focus-visible{outline:4px solid var(--soleil);outline-offset:2px}
 .mode .quoi{font-size:14px;font-weight:600;line-height:1.15;opacity:.75;text-align:center}
 .mode .rec{display:flex;align-items:center;gap:4px;font-size:16px;font-weight:800;margin-top:auto;font-variant-numeric:tabular-nums}
 .mode .rec svg{width:18px;height:18px}
+#plein{border:0;border-radius:999px;background:var(--blanc);box-shadow:0 5px 0 var(--ombre);padding:8px 22px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+#plein:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ombre)}
+#plein svg{width:22px;height:22px}
 </style>
 <div class="menu" id="menu">
   <h1>Saute, petite grenouille</h1>
@@ -99,6 +105,10 @@ button:focus-visible{outline:4px solid var(--soleil);outline-offset:2px}
       <span class="rec"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2h8v5a4 4 0 01-8 0zM2 3h3v3a2 2 0 01-3-2zM16 3h-3v3a2 2 0 003-2zM8 11h2v3h3v2H5v-2h3z" fill="#e8a800"/></svg><b data-rec="deux">0</b></span>
     </button>
   </div>
+  <button id="plein" type="button" hidden>
+    <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/></svg>
+    <span id="plein-txt">Plein écran</span>
+  </button>
 </div>
 
 <script>
@@ -132,7 +142,7 @@ const portrait=()=>W<H;
 const midY=()=>(70+H)/2;
 
 /* ---------- Sons ---------- */
-function note(freq,start,len,type,vol,slideTo){
+function note(freq,start,len,type,vol,slideTo,out){
   if(muted||!ac)return;
   try{
     const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+start;
@@ -140,12 +150,56 @@ function note(freq,start,len,type,vol,slideTo){
     if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+len);
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.02);
     g.gain.exponentialRampToValueAtTime(0.0001,t+len);
-    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+0.05);
+    o.connect(g).connect(out||ac.destination);o.start(t);o.stop(t+len+0.05);
   }catch(e){}
 }
 function initAudio(){
   if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
   try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}
+  initAmb();
+}
+/* ---------- Ambiance de mare : clapotis, coassements, gouttes, grillons, oiseaux, pluie ---------- */
+let amb=null,rainG=null,ambT=1.5;
+function initAmb(){
+  if(amb||!ac)return;
+  try{
+    amb=ac.createGain();amb.gain.value=muted?0:1;amb.connect(ac.destination);
+    const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;
+    const wg=ac.createGain();wg.gain.value=0.05;
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=0.18;lg.gain.value=0.03;
+    lfo.connect(lg).connect(wg.gain);lfo.start();
+    src.connect(lp).connect(wg).connect(amb);
+    const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;
+    rainG=ac.createGain();rainG.gain.value=0;src.connect(hp).connect(rainG).connect(amb);
+    src.start();
+  }catch(e){amb=null}
+}
+function croak(){
+  try{
+    const t=ac.currentTime+0.02,base=rnd(95,150),n=Math.random()<.5?1:2,vol=rnd(0.08,0.16),rate=rnd(24,34),bf=rnd(500,900);
+    for(let j=0;j<n;j++){
+      const s=t+j*0.42,o=ac.createOscillator(),am=ac.createOscillator(),ag=ac.createGain(),tr=ac.createGain(),g=ac.createGain(),v=ac.createGain(),bp=ac.createBiquadFilter();
+      o.type='sawtooth';o.frequency.setValueAtTime(base*(j?1.25:1),s);o.frequency.linearRampToValueAtTime(base*(j?1.5:1.15),s+0.3);
+      am.type='square';am.frequency.value=rate;ag.gain.value=0.5;tr.gain.value=0.5;am.connect(ag).connect(tr.gain);
+      bp.type='bandpass';bp.frequency.value=bf;bp.Q.value=2;
+      g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(0.5,s+0.04);g.gain.exponentialRampToValueAtTime(0.0001,s+0.32);
+      v.gain.value=vol;o.connect(bp).connect(tr).connect(g).connect(v).connect(amb);
+      o.start(s);am.start(s);o.stop(s+0.36);am.stop(s+0.36);
+    }
+  }catch(e){}
+}
+const plop=()=>note(rnd(700,1000),0,0.09,'sine',0.06,rnd(250,350),amb);
+const cricket=()=>{for(let i=0;i<3;i++)for(let j=0;j<4;j++)note(4300,i*0.35+j*0.045,0.03,'sine',0.03,null,amb)};
+const bird=()=>{const f=rnd(2200,3000);for(let i=0;i<3;i++)note(f,i*0.14,0.1,'sine',0.035,f*rnd(1.1,1.3),amb)};
+function ambiance(dt){
+  if(!amb||muted)return;
+  ambT-=dt;
+  if(ambT<=0){ambT=rnd(1.2,3.5);const p=phase(),r=Math.random();
+    if(r<0.45)croak();else if(r<0.7)plop();else if(p>=2)cricket();else bird()}
+  try{rainG.gain.setTargetAtTime(weather.st==='rain'?0.06:0,ac.currentTime,0.6)}catch(e){}
 }
 const sJump=()=>note(260,0,0.18,'sine',0.18,620);
 const sCatch=()=>{note(784,0,0.14,'triangle',0.22);note(1047,0.09,0.22,'triangle',0.22)};
@@ -341,6 +395,7 @@ function update(dt,now){
     }
     if(weather.st==='rain'&&Math.random()<dt*12)rings.push({x:rnd(0,W),y:rnd(80,H),age:0,m:0.3});
   }
+  ambiance(dt);
   weather.k+=((weather.st==='clear'?0:1)-weather.k)*Math.min(1,dt*2);
   traps=traps.filter(tr=>(tr.age+=dt)<tr.life);
   if(friend){friend.x+=friend.vx*dt;friend.boing=Math.max(0,friend.boing-dt);if(friend.x<-R*2||friend.x>W+R*2)friend=null}
@@ -569,13 +624,33 @@ cv.addEventListener('pointerdown',e=>{
 });
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{initAudio();sCatch();startGame(b.dataset.mode)}));
 $('maison').addEventListener('click',showMenu);
-for(const ev of['gesturestart','contextmenu','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+for(const ev of['gesturestart','gesturechange','gestureend','contextmenu','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+/* Pas de zoom à deux doigts : on bloque le pincement, le double appui et Ctrl+molette. */
+for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+/* Plein écran, proposé seulement là où le navigateur le permet. */
+const racine=document.documentElement;
+const enPlein=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){
+  $('plein').hidden=false;
+  $('plein').addEventListener('click',()=>{
+    try{
+      const r=enPlein()?(document.exitFullscreen||document.webkitExitFullscreen).call(document)
+        :(racine.requestFullscreen||racine.webkitRequestFullscreen).call(racine);
+      if(r&&r.catch)r.catch(()=>{$('plein-txt').textContent='Plein écran indisponible ici'});
+    }catch(e){$('plein-txt').textContent='Plein écran indisponible ici'}
+  });
+  for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{
+    $('plein-txt').textContent=enPlein()?'Quitter le plein écran':'Plein écran';resize()});
+}
 cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('son').addEventListener('click',()=>{
   muted=!muted;$('son').setAttribute('aria-pressed',String(muted));
   $('son').setAttribute('aria-label',muted?'Remettre le son':'Couper le son');
+  if(amb)amb.gain.value=muted?0:1;
   if(!muted){initAudio();sCatch()}
 });
+document.addEventListener('visibilitychange',()=>{if(!ac)return;try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
 addEventListener('resize',resize);
 
 function start(saved){
