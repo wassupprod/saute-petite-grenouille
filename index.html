@@ -151,7 +151,10 @@ button:focus-visible{outline:4px solid var(--soleil);outline-offset:2px}
 .ligne{display:flex;align-items:center;gap:8px;width:100%}
 .ligne .fl{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:var(--soleil);box-shadow:0 4px 0 var(--ombre);font-size:30px;font-weight:800;line-height:1;padding:0 0 4px}
 .ligne .fl:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ombre)}
-.ligne .val{flex:1;min-width:0;text-align:center;line-height:1.1}
+.ligne .val{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;text-align:left;line-height:1.1}
+.emo{font-size:34px;line-height:1;flex:none}
+.atelier .bas .emo{font-size:22px;margin-right:6px;vertical-align:-2px}
+.teintes .emo{align-self:center}
 .ligne .val small{display:block;font-size:13px;font-weight:600;opacity:.65}
 .ligne .val b{font-size:18px;font-weight:800}
 .atelier .bas{display:flex;gap:10px;width:100%;margin-top:6px}
@@ -164,9 +167,9 @@ button:focus-visible{outline:4px solid var(--soleil);outline-offset:2px}
   <div class="carte">
     <h2>Ma grenouille</h2>
     <canvas id="apercu" width="360" height="360" aria-label="Aperçu de la grenouille"></canvas>
-    <div class="teintes" id="teintes" role="group" aria-label="Couleur"></div>
+    <div class="teintes" id="teintes" role="group" aria-label="Couleur"><span class="emo" aria-hidden="true">🎨</span></div>
     <div id="lignes" style="display:flex;flex-direction:column;gap:8px;width:100%"></div>
-    <div class="bas"><button id="hasard" type="button">Au hasard</button><button id="pret" type="button">C'est prêt !</button></div>
+    <div class="bas"><button id="hasard" type="button"><span class="emo" aria-hidden="true">🎲</span>Au hasard</button><button id="pret" type="button"><span class="emo" aria-hidden="true">✅</span>C'est prêt !</button></div>
   </div>
 </div>
 <div class="fin" id="fin" hidden>
@@ -195,7 +198,7 @@ const PARTS={
   cape:{aucune:'Sans cape',rouge:'Cape rouge',jaune:'Cape jaune',violette:'Cape violette',ailes:'Ailes de fée'},
   mouth:{sourire:'Sourire',rire:'Grand rire',langue:'Langue tirée',oh:'Bouche en o',malicieux:'Sourire malicieux'},
   extra:{aucun:'Sans décoration',etoile:'Étoile',coeur:'Cœur',noeud:'Nœud rose',taches:'Taches'}};
-const LIGNES=[['hat','Chapeau'],['glasses','Lunettes'],['cape','Cape'],['mouth','Sourire'],['extra','Décoration']];
+const LIGNES=[['hat','Chapeau','🎩'],['glasses','Lunettes','👓'],['cape','Cape','🦸'],['mouth','Sourire','😄'],['extra','Décoration','⭐']];   /* une image par ligne, pour qui ne sait pas lire */
 const LOOK0={col:0,hat:'aucun',glasses:'aucune',cape:'aucune',mouth:'sourire',extra:'aucun'};
 const TENUES={pirate:{hat:'pirate',glasses:'cache'},magicien:{hat:'magicien',cape:'violette'},princesse:{hat:'diademe',extra:'noeud'},
   super:{cape:'rouge',glasses:'masque'},heros:{cape:'jaune',glasses:'masquevert',extra:'etoile'},fee:{cape:'ailes',hat:'fleurs'},
@@ -872,11 +875,11 @@ function majAtelier(joie){
 }
 TEINTES.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.style.background=c.g;b.setAttribute('aria-label',NOMS_TEINTES[i]);
   b.addEventListener('click',()=>{store.look.col=i;majAtelier(true)});$('teintes').appendChild(b)});
-LIGNES.forEach(([cle,nom])=>{
+LIGNES.forEach(([cle,nom,emo])=>{
   const l=document.createElement('div');l.className='ligne';
   const tourne=d=>{const k=Object.keys(PARTS[cle]);store.look[cle]=k[(k.indexOf(store.look[cle])+d+k.length)%k.length];majAtelier(true)};
   const mk=(t,d,lab)=>{const b=document.createElement('button');b.type='button';b.className='fl';b.textContent=t;b.setAttribute('aria-label',nom+' '+lab);b.addEventListener('click',()=>tourne(d));return b};
-  const v=document.createElement('div');v.className='val';v.innerHTML='<small>'+nom+'</small><b id="val-'+cle+'"></b>';
+  const v=document.createElement('div');v.className='val';v.innerHTML='<span class="emo" aria-hidden="true">'+emo+'</span><span><small>'+nom+'</small><b id="val-'+cle+'"></b></span>';
   l.append(mk('‹',-1,'précédent'),v,mk('›',1,'suivant'));$('lignes').appendChild(l);
 });
 $('hasard').addEventListener('click',()=>{store.look.col=Math.floor(Math.random()*TEINTES.length);LIGNES.forEach(([cle])=>store.look[cle]=pick(Object.keys(PARTS[cle])));majAtelier(true)});
