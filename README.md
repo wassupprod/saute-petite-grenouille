@@ -10,8 +10,8 @@ Ouvrir `index.html` dans un navigateur. Le jeu tient dans ce seul fichier, sans 
 ## Modes
 
 - **Tranquille** : sans pièges ni perte de points.
-- **Défi** : les mouches volent de plus en plus vite et il faut éviter les grenouilles rouges, qui font perdre un point.
-- **Couleurs** : seule compte l'objet montré dans la bulle en haut de l'écran.
+- **Défi** : 2 minutes pour atteindre un score (25 points au niveau 1, puis 5 de plus à chaque défi réussi). Les mouches volent de plus en plus vite et il faut éviter les grenouilles rouges, qui font perdre un point et rendent la grenouille toute petite pendant 3 secondes.
+- **Couleurs** : seul compte l'objet annoncé en grand au milieu de l'écran, puis rappelé dans la bulle du haut.
 - **À deux** : une grenouille verte et une bleue, chacune sa moitié d'écran.
 
 ## Dans le jeu
@@ -21,4 +21,9 @@ Ouvrir `index.html` dans un navigateur. Le jeu tient dans ce seul fichier, sans 
 - L'étoile dorée vaut 3 points, la couronne rend la grenouille géante.
 - Atterrir sur le canard ou la tortue fait rebondir la grenouille.
 - Un chapeau, des lunettes et une cape se gagnent à 10, 20 et 30 points.
-- Le record de chaque mode est gardé sur l'appareil.
+- Un cadeau apparaît de temps en temps et déguise la grenouille en pirate, magicien, princesse ou super-héros ; un pot de peinture change sa couleur.
+- Des libellules volent sur l'étang et des poissons sortent la tête de l'eau : sauter dessus donne un point.
+- En mode Défi, les objets non attrapés finissent par disparaître.
+- Ambiance sonore de mare, et bouton plein écran dans le menu.
+- Plus le score monte, plus tout va vite, avec un cran net à 100 points (sauf en mode Tranquille).
+- Le record de chaque mode et le niveau du défi sont gardés sur l'appareil.
